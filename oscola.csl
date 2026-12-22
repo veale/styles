@@ -23,10 +23,14 @@
       <name>Andrew Dunning</name>
       <uri>https://orcid.org/0000-0003-0464-5036</uri>
     </contributor>
+    <contributor>
+      <name>Trent Morrison-Francis</name>
+      <uri>https://github.com/tbourne899</uri>
+    </contributor>
     <category citation-format="note"/>
     <category field="law"/>
     <summary>Oxford University Standard for Citation of Legal Authorities, 5th edition. Updated from OSCOLA 4th by Michael Veale; original style by Sebastian Karcher and Andrew Dunning. This version does not include full stops after footnote citations, allowing the user to add sequential legal references not possible to support in CSL styles. Neither DOIs nor URLs are printed for books, book chapters, or journal, magazine and newspaper articles. For online sources such as websites, blog posts, social media posts, podcasts, working papers, reports and theses, the DOI is printed as "DOI: 10.xxxx/yyyy" where one is recorded, and otherwise the URL and date of access.</summary>
-    <updated>2026-07-27T00:00:00+00:00</updated>
+    <updated>2026-12-22T00:00:00+00:00</updated>
     <rights license="http://creativecommons.org/licenses/by-sa/3.0/">This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License</rights>
   </info>
   <locale>
@@ -40,6 +44,11 @@
         <single>s</single>
         <multiple>ss</multiple>
       </term>
+      <term form="short" name="clause">
+        <single>cl</single>
+        <multiple>cls</multiple>
+      </term>
+      <term name="original-work-published">first published</term>
       <term form="short" name="translator">
         <single>tr.</single>
         <multiple>trs.</multiple>
@@ -84,12 +93,9 @@
     </group>
   </macro>
   <macro name="label-volume">
+    <!-- OSCOLA 5 s 3.2.1: "vol" before roman as well as arabic volume numbers ("vol XV") -->
     <group delimiter=" ">
-      <choose>
-        <if is-numeric="volume">
-          <label form="short" strip-periods="true" variable="volume"/>
-        </if>
-      </choose>
+      <text form="short" strip-periods="true" term="volume"/>
       <text variable="volume"/>
     </group>
   </macro>
@@ -126,14 +132,16 @@
       </else-if>
       <else-if type="broadcast">
         <!--
-          OSCOLA 5 s 3.7.2: podcast — use personal author if present; fall back to
-          publisher/series name. Store the personal author in 'author', or the series/
-          network name in 'publisher' if there is no individual author.
+          OSCOLA 5 s 3.7.2: podcast — use personal author if present; fall back to the
+          Podcaster (host), then publisher, then the Series Title (collection-title),
+          which is where Zotero's Podcast item stores the podcast name.
         -->
         <names variable="author">
           <name initialize="false"/>
           <substitute>
+            <names variable="host"/>
             <text variable="publisher"/>
+            <text variable="collection-title"/>
           </substitute>
         </names>
       </else-if>
@@ -147,7 +155,7 @@
           </choose>
         </group>
       </else-if>
-      <else-if match="any" type="legal_case legislation"/>
+      <else-if match="any" type="legal_case legislation treaty"/>
       <else>
         <names variable="author">
           <name initialize="false"/>
@@ -197,7 +205,9 @@
         <names variable="author">
           <name form="short"/>
           <substitute>
+            <names variable="host"/>
             <text variable="publisher"/>
+            <text variable="collection-title"/>
           </substitute>
         </names>
       </else-if>
@@ -249,7 +259,9 @@
         <names variable="author">
           <name name-as-sort-order="all" sort-separator=" "/>
           <substitute>
+            <names variable="host"/>
             <text variable="publisher"/>
+            <text variable="collection-title"/>
           </substitute>
         </names>
       </else-if>
@@ -263,7 +275,7 @@
           </choose>
         </group>
       </else-if>
-      <else-if match="any" type="legal_case legislation"/>
+      <else-if match="any" type="legal_case legislation treaty"/>
       <else>
         <names variable="author">
           <name name-as-sort-order="all" sort-separator=" "/>
@@ -279,7 +291,7 @@
   </macro>
   <macro name="editor">
     <choose>
-      <if match="none" type="chapter entry-encyclopedia paper-conference">
+      <if match="none" type="chapter entry-dictionary entry-encyclopedia paper-conference">
         <names delimiter=", " variable="container-author editor translator">
           <name initialize="false"/>
           <label form="short" prefix=" " strip-periods="true"/>
@@ -299,33 +311,59 @@
   <!-- Titles -->
   <macro name="title">
     <choose>
-      <if match="any" type="book motion_picture treaty">
-        <text font-style="italic" text-case="title" variable="title"/>
+      <if type="motion_picture" variable="URL">
+        <!-- OSCOLA 5 s 3.7.1: an online video is cited like a web page, title in inverted commas -->
+        <text quotes="true" variable="title"/>
       </if>
-      <else-if match="any" type="bill legislation regulation">
+      <else-if match="any" type="book motion_picture">
+        <text font-style="italic" variable="title"/>
+      </else-if>
+      <else-if match="any" type="bill hearing legislation regulation treaty">
+        <!-- OSCOLA 5 ss 3.7.8, 4.1.1: Hansard and treaty titles are roman, as typed -->
         <text variable="title"/>
       </else-if>
       <else-if type="legal_case">
-        <text font-style="italic" strip-periods="true" variable="title"/>
+        <!-- OSCOLA 5 s 1.1.1: the case name sits in a names substitute so that Zotero's Omit Author
+          (suppress-author) can leave out a name already given in the text -->
+        <names variable="author">
+          <substitute>
+            <text font-style="italic" strip-periods="true" variable="title"/>
+          </substitute>
+        </names>
       </else-if>
       <else-if type="thesis">
         <!-- OSCOLA 5 s 3.7.6: thesis titles are italicised, not in inverted commas -->
-        <text font-style="italic" text-case="title" variable="title"/>
+        <text font-style="italic" variable="title"/>
       </else-if>
       <else-if type="post">
         <!-- OSCOLA 5 s 3.7.1: social media posts carry no title; the handle is the author -->
       </else-if>
       <else>
-        <text quotes="true" text-case="title" variable="title"/>
+        <text quotes="true" variable="title"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="title-bib">
+    <!-- OSCOLA 5 s 1.6.2: case names are roman in a table of cases -->
+    <choose>
+      <if type="legal_case">
+        <text strip-periods="true" variable="title"/>
+      </if>
+      <else>
+        <text macro="title"/>
       </else>
     </choose>
   </macro>
   <macro name="title-short">
     <choose>
-      <if match="any" type="book motion_picture treaty">
-        <text font-style="italic" form="short" text-case="title" variable="title"/>
+      <if type="motion_picture" variable="URL">
+        <!-- OSCOLA 5 s 3.7.1: an online video is cited like a web page, title in inverted commas -->
+        <text form="short" quotes="true" variable="title"/>
       </if>
-      <else-if match="any" type="bill legislation regulation">
+      <else-if match="any" type="book motion_picture">
+        <text font-style="italic" form="short" variable="title"/>
+      </else-if>
+      <else-if match="any" type="bill hearing legislation regulation treaty">
         <text form="short" variable="title"/>
       </else-if>
       <else-if type="legal_case">
@@ -333,13 +371,13 @@
       </else-if>
       <else-if type="thesis">
         <!-- OSCOLA 5 s 3.7.6: thesis titles are italicised, not in inverted commas -->
-        <text font-style="italic" form="short" text-case="title" variable="title"/>
+        <text font-style="italic" form="short" variable="title"/>
       </else-if>
       <else-if type="post">
         <!-- OSCOLA 5 s 3.7.1: social media posts carry no title -->
       </else-if>
       <else>
-        <text form="short" quotes="true" text-case="title" variable="title"/>
+        <text form="short" quotes="true" variable="title"/>
       </else>
     </choose>
   </macro>
@@ -353,12 +391,86 @@
   <macro name="date-parenthesis">
     <choose>
       <if type="legislation">
-        <text macro="issued-year"/>
+        <choose>
+          <if variable="container-title">
+            <!-- OSCOLA 5 ss 2.4.9, 4.4.1: EU legislation, [year] and the OJ reference typed in Code -->
+            <group delimiter=" ">
+              <text macro="issued-year" prefix="[" suffix="]"/>
+              <text variable="container-title"/>
+            </group>
+          </if>
+          <else>
+            <text macro="issued-year"/>
+          </else>
+        </choose>
       </if>
+      <else-if type="treaty">
+        <choose>
+          <if match="any" variable="volume page number"/>
+          <else-if variable="container-title">
+            <!-- OSCOLA 5 s 4.4.1: EU treaties, [year] and the OJ reference -->
+            <group delimiter=" ">
+              <text macro="issued-year" prefix="[" suffix="]"/>
+              <text variable="container-title"/>
+            </group>
+          </else-if>
+        </choose>
+      </else-if>
       <else-if type="bill">
-        <text macro="issued-year" prefix="(" suffix=")"/>
+        <choose>
+          <if variable="chapter-number">
+            <!-- OSCOLA 5 s 2.4.5: the Parliamentary session in brackets (Zotero Session) -->
+            <text prefix="(" suffix=")" variable="chapter-number"/>
+          </if>
+          <else>
+            <!-- OSCOLA 5 ss 2.4.6, 2.4.8: Welsh and NI Assembly Bills take the bare year -->
+            <text macro="issued-year"/>
+          </else>
+        </choose>
       </else-if>
       <else-if match="none" type="article-journal article-magazine legal_case"/>
+      <else-if type="legal_case" variable="genre">
+        <!-- OSCOLA 5 ss 4.2.6, 4.3, 4.4: an unreported international decision is dated in full after its
+          number (case-date), not by a year in square brackets -->
+        <choose>
+          <if variable="container-title volume">
+            <text macro="issued-year" prefix="(" suffix=")"/>
+          </if>
+          <else-if variable="container-title">
+            <text macro="issued-year" prefix="[" suffix="]"/>
+          </else-if>
+        </choose>
+      </else-if>
+      <else-if type="legal_case" variable="number">
+        <!-- a docket number (such as an ECLI) with no court and no report takes no year (OSCOLA 5 s 4.4.2) -->
+        <choose>
+          <if variable="authority">
+            <text macro="issued-year" prefix="[" suffix="]"/>
+          </if>
+          <else-if variable="volume">
+            <text macro="issued-year" prefix="(" suffix=")"/>
+          </else-if>
+          <else-if variable="container-title">
+            <text macro="issued-year" prefix="[" suffix="]"/>
+          </else-if>
+        </choose>
+      </else-if>
+      <else-if type="legal_case" variable="container-title">
+        <choose>
+          <if variable="volume">
+            <text macro="issued-year" prefix="(" suffix=")"/>
+          </if>
+          <else-if match="any" variable="page number">
+            <text macro="issued-year" prefix="[" suffix="]"/>
+          </else-if>
+          <else-if variable="authority">
+            <!-- OSCOLA 5 s 2.1.4: a case reported only in a newspaper is dated in full after the paper (article-case-info) -->
+          </else-if>
+          <else>
+            <text macro="issued-year" prefix="[" suffix="]"/>
+          </else>
+        </choose>
+      </else-if>
       <else-if variable="authority number">
         <text macro="issued-year" prefix="[" suffix="]"/>
       </else-if>
@@ -372,6 +484,39 @@
     </choose>
   </macro>
   <!--publication info -->
+  <macro name="presentation-details">
+    <group delimiter=", ">
+      <!-- OSCOLA 5 ss 3.7.3, 3.7.5: Zotero exports Meeting Name as event-title and Place as publisher-place -->
+      <group delimiter=" ">
+        <!-- OSCOLA 5 s 3.7.3: "Speech at", "Lecture at" from Type (genre) -->
+        <group delimiter=" ">
+          <text variable="genre"/>
+          <choose>
+            <if match="any" variable="event-title event">
+              <text term="at"/>
+            </if>
+          </choose>
+        </group>
+        <choose>
+          <if variable="event-title">
+            <text variable="event-title"/>
+          </if>
+          <else>
+            <text variable="event"/>
+          </else>
+        </choose>
+      </group>
+      <choose>
+        <if variable="event-place">
+          <text variable="event-place"/>
+        </if>
+        <else>
+          <text variable="publisher-place"/>
+        </else>
+      </choose>
+      <text macro="issued-full"/>
+    </group>
+  </macro>
   <macro name="publisher">
     <group delimiter=" ">
       <group delimiter=", " prefix="(" suffix=")">
@@ -389,8 +534,18 @@
             <text variable="container-title"/>
             <date form="text" variable="issued"/>
           </else-if>
-          <else-if match="any" type="personal_communication treaty">
+          <else-if type="personal_communication">
             <date form="text" variable="issued"/>
+          </else-if>
+          <else-if type="treaty">
+            <choose>
+              <if match="any" variable="volume page number">
+                <date form="text" variable="issued"/>
+              </if>
+              <else-if match="none" variable="container-title">
+                <date form="text" variable="issued"/>
+              </else-if>
+            </choose>
           </else-if>
           <else-if type="post">
             <!--
@@ -401,16 +556,37 @@
             -->
             <choose>
               <if variable="container-title">
-                <text variable="container-title"/>
+                <text font-style="italic" variable="container-title"/>
               </if>
               <else>
-                <text variable="publisher"/>
+                <text font-style="italic" variable="publisher"/>
               </else>
             </choose>
             <date form="text" variable="issued"/>
           </else-if>
           <else-if match="any" type="bill legislation"/>
-          <else-if match="any" type="article book chapter entry-encyclopedia interview manuscript motion_picture paper-conference post-weblog report speech thesis webpage">
+          <else-if type="motion_picture" variable="URL">
+            <!-- OSCOLA 5 s 3.7.1: (*YouTube*, 18 December 2019) from Studio (publisher) or container-title -->
+            <choose>
+              <if variable="container-title">
+                <text font-style="italic" variable="container-title"/>
+              </if>
+              <else>
+                <text font-style="italic" variable="publisher"/>
+              </else>
+            </choose>
+            <text macro="issued-full"/>
+          </else-if>
+          <else-if match="any" type="article book chapter entry-dictionary entry-encyclopedia interview manuscript motion_picture paper-conference post-weblog report speech thesis webpage">
+            <choose>
+              <if type="book">
+                <!-- OSCOLA 5 s 3.2.5: a recent edition of an older work (Zotero Original Date) -->
+                <group delimiter=" ">
+                  <text term="original-work-published"/>
+                  <date date-parts="year" form="numeric" variable="original-date"/>
+                </group>
+              </if>
+            </choose>
             <names variable="director">
               <label form="verb" suffix=" " text-case="capitalize-first"/>
               <name initialize="false"/>
@@ -424,10 +600,22 @@
             </choose>
             <choose>
               <if type="speech">
-                <text variable="event"/>
-                <text variable="event-place"/>
-                <text macro="issued-full"/>
+                <text macro="presentation-details"/>
               </if>
+              <else-if type="paper-conference">
+                <!-- OSCOLA 5 s 3.7.5: an unpublished conference paper is cited like a presentation -->
+                <choose>
+                  <if variable="container-title">
+                    <group delimiter=" ">
+                      <text strip-periods="true" variable="publisher"/>
+                      <text macro="issued-year"/>
+                    </group>
+                  </if>
+                  <else>
+                    <text macro="presentation-details"/>
+                  </else>
+                </choose>
+              </else-if>
               <else-if type="thesis">
                 <text strip-periods="true" variable="genre"/>
                 <group delimiter=" ">
@@ -443,8 +631,15 @@
                 <text macro="issued-full"/>
               </else-if>
               <else-if type="article">
-                <text strip-periods="true" variable="publisher"/>
+                <!-- OSCOLA 5 s 3.6: working papers (Zotero Preprint), (year) then series and number -->
                 <text macro="issued-full"/>
+              </else-if>
+              <else-if type="report">
+                <!-- OSCOLA 5 ss 3.7.10, 4.2.2, 4.4.8: reports are dated as fully as the date is entered -->
+                <group delimiter=" ">
+                  <text strip-periods="true" variable="publisher"/>
+                  <text macro="issued-full"/>
+                </group>
               </else-if>
               <else>
                 <group delimiter=" ">
@@ -461,6 +656,10 @@
           <text strip-periods="true" variable="genre"/>
           <text variable="number"/>
         </if>
+        <else-if type="article">
+          <text strip-periods="true" variable="publisher"/>
+          <text variable="number"/>
+        </else-if>
       </choose>
     </group>
   </macro>
@@ -484,11 +683,59 @@
   </macro>
   <macro name="book-container">
     <choose>
-      <if match="any" type="chapter entry-encyclopedia paper-conference">
-        <group delimiter=", ">
-          <text macro="editor-chapter"/>
-          <text font-style="italic" variable="container-title"/>
-        </group>
+      <if match="any" type="chapter entry-dictionary entry-encyclopedia paper-conference">
+        <choose>
+          <if match="any" type="entry-dictionary entry-encyclopedia">
+            <choose>
+              <if match="none" variable="container-author editor translator"/>
+              <else>
+                <group delimiter=", ">
+                  <text macro="editor-chapter"/>
+                  <text font-style="italic" variable="container-title"/>
+                </group>
+              </else>
+            </choose>
+          </if>
+          <else>
+            <group delimiter=", ">
+              <text macro="editor-chapter"/>
+              <text font-style="italic" variable="container-title"/>
+            </group>
+          </else>
+        </choose>
+      </if>
+    </choose>
+  </macro>
+  <macro name="encyclopedia-container">
+    <!-- OSCOLA 5 ss 3.2.7, 3.2.8, 4.5.6: an encyclopedia or dictionary with no editor follows the entry title after a comma -->
+    <choose>
+      <if match="any" type="entry-dictionary entry-encyclopedia">
+        <choose>
+          <if match="none" variable="container-author editor translator">
+            <text font-style="italic" variable="container-title"/>
+          </if>
+        </choose>
+      </if>
+    </choose>
+  </macro>
+  <macro name="case-genre">
+    <!-- OSCOLA 5 ss 4.2.6, 4.3, 4.4: phase and decision type of an international decision, from Genre
+      (Extra "Genre: Judgment"). Several bracketed items are entered as "Merits) (Judgment". -->
+    <choose>
+      <if type="legal_case">
+        <text prefix="(" suffix=")" variable="genre"/>
+      </if>
+    </choose>
+  </macro>
+  <macro name="case-date">
+    <!-- OSCOLA 5 ss 4.2.6, 4.3, 4.4: full date after the number of an unreported international decision -->
+    <choose>
+      <if type="legal_case" variable="genre number">
+        <choose>
+          <if match="none" variable="container-title">
+            <date form="text" prefix="(" suffix=")" variable="issued"/>
+          </if>
+        </choose>
       </if>
     </choose>
   </macro>
@@ -521,14 +768,14 @@
           <!--
             OSCOLA 5 s 4.4.2: EU Court of Justice cases should be cited by ECLI where available,
             omitting the ECR citation. Store the ECLI in the 'number' field (e.g. EU:C:1995:441)
-            and leave 'volume', 'container-title' and 'page' blank. CSL cannot suppress volume/page
+            and leave 'authority' (Court), 'volume', 'container-title' and 'page' blank. CSL cannot suppress volume/page
             fields based on the value of 'number', so this is a data-entry convention: when 'number'
             contains an ECLI and the ECR fields are left blank, only the ECLI will be rendered.
             UK domestic cases with both a docket number and a law report citation should store
             the docket number in 'number' and the law report in 'volume'/'container-title'/'page' as normal.
           -->
           <choose>
-            <if variable="authority number">
+            <if variable="number">
               <group delimiter=" ">
                 <text form="short" strip-periods="true" variable="authority"/>
                 <text variable="number"/>
@@ -536,10 +783,42 @@
             </if>
           </choose>
           <group delimiter=" ">
-            <text variable="volume"/>
+            <choose>
+              <if type="article-journal">
+                <!-- OSCOLA 5 s 3.3: issue number for journals paginated by issue: 1(1) EJLT; [2022] 1 UNSWLJ Forum -->
+                <choose>
+                  <if variable="volume">
+                    <group>
+                      <text variable="volume"/>
+                      <text prefix="(" suffix=")" variable="issue"/>
+                    </group>
+                  </if>
+                  <else>
+                    <text variable="issue"/>
+                  </else>
+                </choose>
+              </if>
+              <else>
+                <text variable="volume"/>
+              </else>
+            </choose>
             <choose>
               <if type="legal_case" variable="container-title">
-                <text form="short" strip-periods="true" variable="container-title"/>
+                <choose>
+                  <if match="any" variable="number page volume">
+                    <text form="short" strip-periods="true" variable="container-title"/>
+                  </if>
+                  <else-if match="none" variable="authority">
+                    <text form="short" strip-periods="true" variable="container-title"/>
+                  </else-if>
+                  <else>
+                    <!-- OSCOLA 5 s 2.1.4: newspaper report of a case: The Times, 28 September 1993 -->
+                    <group delimiter=", ">
+                      <text form="short" strip-periods="true" variable="container-title"/>
+                      <date form="text" variable="issued"/>
+                    </group>
+                  </else>
+                </choose>
               </if>
               <else-if type="article-journal">
                 <text form="short" strip-periods="true" variable="container-title"/>
@@ -556,18 +835,64 @@
       </if>
     </choose>
   </macro>
+  <macro name="treaty-series">
+    <!-- OSCOLA 5 s 4.1.1: treaty series after the date: volume, series and first page or number
+      (CSL volume, container-title, page or number) -->
+    <choose>
+      <if type="treaty">
+        <choose>
+          <if match="any" variable="volume page number">
+            <group delimiter=" ">
+              <text variable="volume"/>
+              <text variable="container-title"/>
+              <text variable="page"/>
+              <text variable="number"/>
+            </group>
+          </if>
+        </choose>
+      </if>
+    </choose>
+  </macro>
+  <macro name="treaty-short-title">
+    <!-- OSCOLA 5 s 4.1.1: a treaty's defined short title in brackets after the first full citation
+      (Zotero Short Title; the pinpoint then follows without a comma) -->
+    <choose>
+      <if type="treaty">
+        <text form="short" prefix="(" quotes="true" suffix=")" variable="title"/>
+      </if>
+    </choose>
+  </macro>
   <macro name="page-first">
     <choose>
-      <if match="none" type="chapter report paper-conference">
-        <text variable="page-first"/>
+      <if type="legal_case">
+        <!-- OSCOLA 5 s 2.1.9: a case has only a first page, so print First Page whole, keeping a parallel
+          English Reports citation typed after it ("564, 157 ER 232") -->
+        <text variable="page"/>
       </if>
+      <else-if match="none" type="chapter report paper-conference treaty">
+        <text variable="page-first"/>
+      </else-if>
     </choose>
   </macro>
   <macro name="court">
     <choose>
       <if variable="number"/>
+      <else-if variable="genre">
+        <!-- OSCOLA 5 s 4.3: international decisions (with a decision type in Genre) take no court after the report series -->
+      </else-if>
       <else-if type="legal_case">
-        <text prefix="(" strip-periods="true" suffix=")" variable="authority"/>
+        <choose>
+          <if match="none" variable="container-title volume page">
+            <!-- OSCOLA 5 s 2.1.4: an unreported case without a neutral citation takes the court and the date -->
+            <group delimiter=", " prefix="(" suffix=")">
+              <text strip-periods="true" variable="authority"/>
+              <date form="text" variable="issued"/>
+            </group>
+          </if>
+          <else>
+            <text prefix="(" strip-periods="true" suffix=")" variable="authority"/>
+          </else>
+        </choose>
       </else-if>
     </choose>
   </macro>
@@ -590,9 +915,21 @@
       <if locator="paragraph" type="legal_case">
         <text prefix="[" suffix="]" variable="locator"/>
       </if>
-      <else-if type="legal_case" variable="container-title number page volume"/>
-      <else-if type="legal_case" variable="authority">
-        <text variable="locator"/>
+      <else-if type="legal_case">
+        <!-- OSCOLA 5 ss 2.1.6, 2.1.9, 4.3.1: a page pinpoint follows a court in brackets after a space,
+          and otherwise follows the report after a comma (locator-comma) -->
+        <choose>
+          <if match="any" variable="genre number">
+            <choose>
+              <if match="none" variable="container-title">
+                <text variable="locator"/>
+              </if>
+            </choose>
+          </if>
+          <else-if variable="authority">
+            <text variable="locator"/>
+          </else-if>
+        </choose>
       </else-if>
       <else-if type="book" variable="issued">
         <text macro="label-locator"/>
@@ -600,28 +937,82 @@
       <else-if type="book" variable="publisher">
         <text macro="label-locator"/>
       </else-if>
-      <else-if match="any" type="article-journal article-magazine book legislation regulation"/>
+      <else-if type="treaty" variable="title-short">
+        <text macro="label-locator"/>
+      </else-if>
+      <else-if type="report" variable="number"/>
+      <else-if type="article" variable="number"/>
+      <else-if match="any" type="article-journal article-magazine bill book hearing legislation regulation treaty"/>
       <else>
         <text macro="label-locator"/>
       </else>
     </choose>
   </macro>
-  <macro name="locator-legislation">
+  <macro name="legislation-number">
+    <!-- OSCOLA 5 ss 2.5.1-2.5.6: SI, SSI, SR and SR &amp; O number after a comma (Public Law Number in Zotero) -->
     <choose>
-      <if match="any" type="legislation regulation">
-        <text macro="label-locator"/>
+      <if type="legislation">
+        <text variable="number"/>
       </if>
+    </choose>
+  </macro>
+  <macro name="history-legislation">
+    <!-- OSCOLA 5 s 2.4.9: "as amended by" for assimilated law, typed in History -->
+    <choose>
+      <if type="legislation">
+        <text variable="references"/>
+      </if>
+    </choose>
+  </macro>
+  <macro name="history-case">
+    <!-- OSCOLA 5 ss 2.1.2, 2.1.8: later history of a case (affd, revd, sub nom), typed in History -->
+    <choose>
+      <if type="legal_case">
+        <text prefix=", " variable="references"/>
+      </if>
+    </choose>
+  </macro>
+  <macro name="article-genre">
+    <!-- OSCOLA 5 ss 3.4, 3.5: "(note)" or "(book review)" after a case note or review ("Genre: note" in Extra) -->
+    <choose>
+      <if type="article-journal">
+        <text prefix=" (" suffix=")" variable="genre"/>
+      </if>
+    </choose>
+  </macro>
+  <macro name="locator-legislation">
+    <!-- OSCOLA 5 ss 2.4.2, 2.4.5, 3.7.8, 4.1.1: a comma before the pinpoint of a statute, Bill, Hansard or treaty -->
+    <choose>
+      <if type="treaty" variable="title-short"/>
+      <else-if match="any" type="bill hearing legislation regulation treaty">
+        <text macro="label-locator"/>
+      </else-if>
+      <else-if type="report" variable="number">
+        <!-- OSCOLA 5 ss 3.6, 4.2.4, 4.4.3: a comma between a document or paper number and the pinpoint -->
+        <text macro="label-locator"/>
+      </else-if>
+      <else-if type="article" variable="number">
+        <text macro="label-locator"/>
+      </else-if>
     </choose>
   </macro>
   <macro name="locator-comma">
     <choose>
       <if locator="paragraph" type="legal_case"/>
-      <else-if type="legal_case" variable="container-title number page volume">
-        <text variable="locator"/>
-      </else-if>
-      <else-if type="legal_case" variable="authority"/>
       <else-if type="legal_case">
-        <text variable="locator"/>
+        <choose>
+          <if match="any" variable="genre number">
+            <choose>
+              <if variable="container-title">
+                <text variable="locator"/>
+              </if>
+            </choose>
+          </if>
+          <else-if variable="authority"/>
+          <else>
+            <text variable="locator"/>
+          </else>
+        </choose>
       </else-if>
       <else-if match="any" type="article-journal article-magazine">
         <text macro="label-locator"/>
@@ -639,7 +1030,7 @@
   <macro name="URL">
     <choose>
       <if match="any" type="bill hearing legal_case legislation regulation treaty"/>
-      <else-if match="any" type="article-journal article-magazine article-newspaper book chapter entry-encyclopedia paper-conference"/>
+      <else-if match="any" type="article-journal article-magazine article-newspaper book chapter paper-conference"/>
       <else-if variable="DOI">
         <text prefix="DOI: " variable="DOI"/>
       </else-if>
@@ -708,17 +1099,25 @@
                     <text macro="jurisdiction-note"/>
                     <text macro="looseleaf-note"/>
                     <choose>
-                      <if match="none" type="legislation regulation">
+                      <if match="none" type="legislation regulation treaty">
                         <text macro="label-first-reference-note-number" prefix="(" suffix=")"/>
                       </if>
                     </choose>
                   </group>
-                  <text macro="locator-legislation"/>
+                  <choose>
+                    <if match="any" type="bill hearing legislation regulation treaty">
+                      <text macro="label-locator"/>
+                    </if>
+                  </choose>
                 </group>
                 <choose>
-                  <if match="none" type="legislation regulation">
-                    <text macro="label-locator"/>
+                  <if locator="paragraph" type="legal_case">
+                    <!-- OSCOLA 5 s 1.2.1: case paragraph pinpoints stay in square brackets in short forms -->
+                    <text prefix="[" suffix="]" variable="locator"/>
                   </if>
+                  <else-if match="none" type="bill hearing legislation regulation treaty">
+                    <text macro="label-locator"/>
+                  </else-if>
                 </choose>
               </group>
             </if>
@@ -741,36 +1140,53 @@
         </if>
         <else>
           <group delimiter=" ">
-            <group delimiter=", ">
+            <group>
               <group delimiter=" ">
                 <group delimiter=", ">
-                  <text macro="author-note"/>
                   <group delimiter=" ">
-                    <text macro="title"/>
-                    <text macro="bill-container"/>
-                    <text macro="book-container"/>
+                    <group delimiter=", ">
+                      <text macro="author-note"/>
+                      <group delimiter=" ">
+                        <text macro="title"/>
+                        <text macro="case-genre"/>
+                        <text macro="bill-container"/>
+                        <text macro="book-container"/>
+                      </group>
+                      <text macro="encyclopedia-container"/>
+                      <text macro="volume-book"/>
+                      <text macro="looseleaf-note"/>
+                    </group>
+                    <group delimiter=" ">
+                      <text macro="date-parenthesis"/>
+                      <text macro="jurisdiction-note"/>
+                      <text macro="bill-number"/>
+                      <text macro="article-case-info"/>
+                      <text macro="case-date"/>
+                      <text macro="publisher"/>
+                      <text macro="treaty-series"/>
+                      <choose>
+                        <if variable="title-short">
+                          <text macro="treaty-short-title"/>
+                        </if>
+                      </choose>
+                    </group>
                   </group>
-                  <text macro="volume-book"/>
-                  <text macro="looseleaf-note"/>
+                  <text macro="treaty-catchall"/>
+                  <text macro="legislation-number"/>
+                  <text macro="history-legislation"/>
+                  <text macro="locator-legislation"/>
                 </group>
-                <group delimiter=" ">
-                  <text macro="date-parenthesis"/>
-                  <text macro="jurisdiction-note"/>
-                  <text macro="bill-number"/>
-                  <text macro="article-case-info"/>
-                  <text macro="publisher"/>
+                <group delimiter=", ">
+                  <group delimiter=" ">
+                    <text macro="page-first"/>
+                    <text macro="court"/>
+                    <text macro="locator-space"/>
+                  </group>
+                  <text macro="locator-comma"/>
                 </group>
               </group>
-              <text macro="treaty-catchall"/>
-              <text macro="locator-legislation"/>
-            </group>
-            <group delimiter=", ">
-              <group delimiter=" ">
-                <text macro="page-first"/>
-                <text macro="court"/>
-                <text macro="locator-space"/>
-              </group>
-              <text macro="locator-comma"/>
+              <text macro="history-case"/>
+              <text macro="article-genre"/>
             </group>
             <text macro="URL"/>
           </group>
@@ -778,7 +1194,7 @@
       </choose>
     </layout>
   </citation>
-  <bibliography subsequent-author-substitute="&#8212;&#8212;">
+  <bibliography subsequent-author-substitute="&#8212;&#8212;" subsequent-author-substitute-rule="partial-first">
     <sort>
       <key macro="sort-type"/>
       <key macro="author-bib" names-min="1" names-use-first="1"/>
@@ -796,10 +1212,11 @@
             <group delimiter=", ">
               <text macro="author-bib"/>
               <group delimiter=" ">
-                <text macro="title"/>
+                <text macro="title-bib"/>
                 <text macro="bill-container"/>
                 <text macro="book-container"/>
               </group>
+              <text macro="encyclopedia-container"/>
               <text macro="volume-book"/>
               <text macro="looseleaf-note"/>
             </group>
@@ -809,9 +1226,11 @@
               <text macro="bill-number"/>
               <text macro="article-case-info"/>
               <text macro="publisher"/>
+              <text macro="treaty-series"/>
             </group>
           </group>
           <text macro="treaty-catchall"/>
+          <text macro="legislation-number"/>
         </group>
         <group delimiter=" ">
           <text macro="page-first"/>
